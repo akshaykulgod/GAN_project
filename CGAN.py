@@ -14,12 +14,19 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import roc_auc_score
 bce_surr = nn.BCELoss()
 
-
-def scale_np(X):
-    return (X - scaler.data_min_) * scaler.scale_
+# NOTE: bst (LightGBM) was trained on StandardScaled data (see LightGBM.py), and the
+# X_train.npy / X_val.npy arrays loaded below are ALREADY StandardScaled. The generator
+# is trained on those same StandardScaled malicious vectors, so its output is in the
+# same space. Therefore everything that touches bst / the surrogate uses the arrays and
+# generator output DIRECTLY -- there is no second (MinMax) scaler anymore.
 
 torch.manual_seed(42)
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+
+# Optional fast smoke-test mode: reduces epochs/rounds and subsamples the data so the
+# full pipeline can be exercised end-to-end quickly. Off by default -> production behavior.
+SMOKE = os.environ.get("CGAN_SMOKE", "0") == "1"
+surr_per_class = 3000 if SMOKE else 25000
 
 class Generator(nn.Module):
     def __init__(self, n_features, latent_dim=64, cond_dim=32):
@@ -69,7 +76,20 @@ y_train = np.load("artifacts_full/y_train.npy")
 X_val = np.load("artifacts_full/X_val.npy")
 y_val = np.load("artifacts_full/y_val.npy")
 
-print("✅ Loaded dataset splits for CGAN and adversarial training")
+if SMOKE:
+    def _stratified_subset(X, y, n):
+        mal = np.where(y == 1)[0]
+        ben = np.where(y == 0)[0]
+        mm = np.random.choice(mal, min(len(mal), n // 2), replace=False)
+        bb = np.random.choice(ben, min(len(ben), n // 2), replace=False)
+        sel = np.concatenate([mm, bb])
+        np.random.shuffle(sel)
+        return X[sel], y[sel]
+    X_train, y_train = _stratified_subset(X_train, y_train, 20000)
+    X_val, y_val = _stratified_subset(X_val, y_val, 8000)
+    print(f"[SMOKE] subsampled -> X_train {X_train.shape}, X_val {X_val.shape}")
+
+print(" Loaded dataset splits for CGAN and adversarial training")
 
 # Prepare malicious base vectors for conditioning (use random subset of malicious training samples)
 mal_idx_tr = (y_train == 1)
@@ -93,7 +113,6 @@ def sample_conditions(batch_size, cond_encoder, X_mal_pool=None):
 
 # Training the CGAN with an additional evasion loss component.
 # The idea: Generator tries to (a) fool Discriminator and (b) produce vectors that the detector labels as benign (low detector score).
-from sklearn.preprocessing import MinMaxScaler
 from torch.utils.data import DataLoader, TensorDataset
 
 n_features = X_train.shape[1]
@@ -112,16 +131,7 @@ mse = nn.MSELoss()
 # Load your trained LightGBM detector (stays STATIC)
 # -----------------------------
 bst = joblib.load("artifacts_full/lgb_model_round0.joblib")
-print("✅ Loaded LightGBM detector model")
-
-# -----------------------------
-# Fit a scaler and prepare data for surrogate
-# Reason: keep S and bst consistent on input scaling. We fit once on X_train.
-# -----------------------------
-scaler = MinMaxScaler()
-scaler.fit(X_train)                       # fit on original training data
-X_train_scaled = scaler.transform(X_train)
-# Note: we'll train surrogate on scaled features and ensure generator -> surrogate path uses same scaling (torch ops).
+print(" Loaded LightGBM detector model")
 
 # -----------------------------
 # Train a small surrogate neural net to approximate LightGBM
@@ -129,20 +139,18 @@ X_train_scaled = scaler.transform(X_train)
 # LightGBM is static and non-differentiable — PyTorch can’t pass gradients through it. 
 # So this model acts as a differentiable mimic just during training.
 # -----------------------------
-print("🔄 Training differentiable surrogate model for LightGBM predictions...")
+print("Training differentiable surrogate model for LightGBM predictions...")
 
-# Get predicted scores from bst on your training data (use scaled inputs)
-
-y_bst = bst.predict_proba(X_train_scaled)[:, 1].reshape(-1, 1)
-idx = np.random.choice(len(X_train_scaled), size=50_000, replace=False)
+# Surrogate training targets come from bst on a balanced subset (below); no need to
+# score the full training set here.
 mal_idx = np.where(y_train == 1)[0]
 ben_idx = np.where(y_train == 0)[0]
 
-mal_sample = np.random.choice(mal_idx, size=25000, replace=False)
-ben_sample = np.random.choice(ben_idx, size=25000, replace=False)
+mal_sample = np.random.choice(mal_idx, size=min(len(mal_idx), surr_per_class), replace=False)
+ben_sample = np.random.choice(ben_idx, size=min(len(ben_idx), surr_per_class), replace=False)
 idx = np.concatenate([mal_sample, ben_sample])
 
-X_surr = scaler.transform(X_train[idx])
+X_surr = X_train[idx]
 y_surr = bst.predict_proba(X_surr)[:, 1].reshape(-1, 1)
 y_surr = np.power(y_surr, 0.7)  # slightly amplify higher values
 y_surr = np.clip(y_surr, 0, 1)
@@ -191,7 +199,8 @@ y_val_t = torch.tensor(y_val_surr, dtype=torch.float32, device=device)
 best_val = float("inf")
 patience, patience_counter = 3, 0
 
-for e in range(10):
+surr_epochs = 1 if SMOKE else 10
+for e in range(surr_epochs):
     S.train(); train_loss = 0
     for xb, yb in train_loader:
         xb, yb = xb.to(device), yb.to(device)
@@ -222,20 +231,21 @@ for e in range(10):
 with torch.no_grad():
     x_check = torch.tensor(X_surr[:1000], dtype=torch.float32, device=device)
     preds = S(x_check).cpu().numpy().ravel()
-print("✅ Surrogate sanity check — min/mean/max:", preds.min(), preds.mean(), preds.max())
+print("Surrogate sanity check — min/mean/max:", preds.min(), preds.mean(), preds.max())
 S.load_state_dict(best_state)
 S.eval()
 with torch.no_grad():
     X_chk = torch.tensor(X_surr[:2000], dtype=torch.float32, device=device)
     preds = S(X_chk).cpu().numpy().ravel()
-print("✅ Surrogate sanity check — min/mean/max/std:", preds.min(), preds.mean(), preds.max(), preds.std())
-print("✅ Surrogate model trained with validation + early stopping")
+print("Surrogate sanity check — min/mean/max/std:", preds.min(), preds.mean(), preds.max(), preds.std())
+print("Surrogate model trained with validation + early stopping")
 
 
-print("🔁 Fine-tuning surrogate on noisy inputs to prevent flat output...")
-noise_idx = np.random.choice(len(X_train_scaled), 5000, replace=False)
-X_noisy = X_train_scaled[noise_idx] + np.random.normal(0, 0.05, X_train_scaled[noise_idx].shape)
-y_noisy = bst.predict_proba(np.clip(X_noisy, 0, 1))[:,1].reshape(-1,1)
+print("Fine-tuning surrogate on noisy inputs to prevent flat output...")
+n_noisy = 1000 if SMOKE else 5000
+noise_idx = np.random.choice(len(X_train), n_noisy, replace=False)
+X_noisy = X_train[noise_idx] + np.random.normal(0, 0.05, X_train[noise_idx].shape)
+y_noisy = bst.predict_proba(X_noisy)[:,1].reshape(-1,1)
 
 noisy_loader = DataLoader(TensorDataset(torch.tensor(X_noisy, dtype=torch.float32),
                                         torch.tensor(y_noisy, dtype=torch.float32)), batch_size=512, shuffle=True)
@@ -255,13 +265,10 @@ S.eval()
 # -----------------------------
 # CGAN Training Loop
 # -----------------------------
-epochs = 10
+epochs = 1 if SMOKE else 10
 batch_size = 64
 lambda_ev = 1000.0 # weight for evasion loss
 
-# Precompute scaler params as torch tensors for torch-based scaling (so gradients flow)
-scaler_min = torch.tensor(scaler.data_min_, dtype=torch.float32, device=device)   # shape (n_features,)
-scaler_scale = torch.tensor(scaler.scale_, dtype=torch.float32, device=device)    # shape (n_features,)
 D_update_every = 2  # train D once every 2 batches
 
 for epoch in range(epochs):
@@ -300,34 +307,13 @@ for epoch in range(epochs):
         cond_for_gen = cond_real.detach()
         gen_samples = G(z2, cond_for_gen)           # gen_samples: torch tensor, requires_grad=True
 
-
-
-        # === DEBUG: check surrogate predictions on generated samples ===
-        # clamp generated features to training min/max to avoid crazy OOD values
-        feat_min = torch.tensor(scaler.data_min_, dtype=torch.float32, device=device)
-        feat_max = feat_min + 1.0 / torch.tensor(scaler.scale_, dtype=torch.float32, device=device)
-        # optionally add a tiny margin like 1% beyond min/max for exploration
-        margin = 0.01
-        min_clamp = feat_min - margin * (feat_max - feat_min)
-        max_clamp = feat_max + margin * (feat_max - feat_min)
-        gen_samples = torch.max(torch.min(gen_samples, max_clamp), min_clamp)
-
-
-        gen_scaled_t = (gen_samples - scaler_min) * scaler_scale
-        # ===============================================================
-
         # Fool the discriminator
         d_out = D(gen_samples, cond_for_gen)
         g_adv_loss = bce(d_out, valid)
 
-        # NEW: Differentiable evasion loss via surrogate
-        # Scale generated samples using torch ops (so gradient can flow back to gen_samples)
-        # MinMax scaling: X_scaled = (X - data_min) * scale
-        # Scale generated samples safely for surrogate
-        gen_clamped = torch.clamp(gen_samples, -2.0, 2.0)  # prevent absurd outliers
-        gen_scaled_t = (gen_clamped - scaler_min) * scaler_scale
-        gen_scaled_t = torch.clamp(gen_scaled_t, 0.0, 1.0)  # ensure valid MinMax range
-        det_scores_t = S(gen_scaled_t) # predicts LightGBM-like malicious probability (differentiable)
+        # Differentiable evasion loss via surrogate. gen_samples is already in the
+        # StandardScaled space the surrogate (and bst) expect, so feed it directly.
+        det_scores_t = S(gen_samples) # predicts LightGBM-like malicious probability (differentiable)
 
 
         # --- Evasion loss: make surrogate predict "benign" softly ---
@@ -362,9 +348,8 @@ for epoch in range(epochs):
         base = torch.tensor(X_mal_tr[base_idx], dtype=torch.float32, device=device)
         cond_diag = C(base)
         gen_diag = G(z_diag, cond_diag)
-        gen_scaled_diag = (gen_diag - scaler_min) * scaler_scale
 
-    s_preds = S(gen_scaled_diag).detach().cpu().numpy().ravel()
+    s_preds = S(gen_diag).detach().cpu().numpy().ravel()
     gen_np = gen_diag.cpu().numpy()
     print(f"[DIAG epoch {epoch}] S_pred mean/std/min/max: {s_preds.mean():.4f}/{s_preds.std():.4f}/{s_preds.min():.4f}/{s_preds.max():.4f}")
     print(f"[DIAG epoch {epoch}] gen raw mean/std: {gen_np.mean():.4f}/{gen_np.std():.4f}")
@@ -372,12 +357,11 @@ for epoch in range(epochs):
     # after your epoch print
     with torch.no_grad():
         # surrogate stats already printed
-        s_probs = S(gen_scaled_t).detach().cpu().numpy().ravel()
+        s_probs = S(gen_samples).detach().cpu().numpy().ravel()
         print(f"[EVAL] S evasion% (<0.5) = {np.mean(s_probs < 0.5)*100:.2f}%")
 
         gen_np = gen_samples.detach().cpu().numpy()
-        gen_scaled_np = scaler.transform(gen_np)
-        bst_probs = bst.predict_proba(gen_scaled_np)[:,1]
+        bst_probs = bst.predict_proba(gen_np)[:,1]
         print(f"[EVAL] real bst evasion% (<0.5) = {np.mean(bst_probs < 0.5)*100:.2f}%")
 
 
@@ -386,7 +370,7 @@ torch.save(G.state_dict(), os.path.join(ARTIFACT_DIR, 'g_cgan.pth'))
 torch.save(D.state_dict(), os.path.join(ARTIFACT_DIR, 'd_cgan.pth'))
 torch.save(C.state_dict(), os.path.join(ARTIFACT_DIR, 'c_enc.pth'))
 torch.save(S.state_dict(), os.path.join(ARTIFACT_DIR, 'surrogate_detector.pth'))
-print('✅ Saved CGAN + surrogate artifacts.')
+print('Saved CGAN + surrogate artifacts.')
 
 
 
@@ -395,8 +379,8 @@ print('✅ Saved CGAN + surrogate artifacts.')
 # Adversarial training loop: generate samples each round -> label as malicious -> append to training set -> retrain detector
 # Log metrics and SHAP explanations per round.
 # this includes training the Generator using surrogate S and then evaluating it against real untouched LightGBM model
-rounds = 5
-gen_per_round = 1000
+rounds = 1 if SMOKE else 5
+gen_per_round = 512 if SMOKE else 1000
 metrics_log = []
 shap_log = []
 
@@ -417,9 +401,8 @@ for r in range(1, rounds+1):
             gen_samples.append(gen)
     gen_samples = np.vstack(gen_samples)
 
-    # Evaluate generated samples on the REAL, static bst (scale first)
-    gen_scaled = scale_np(gen_samples)
-    bst_probs = bst.predict_proba(gen_scaled)[:, 1]
+    # Evaluate generated samples on the REAL, static bst (already StandardScaled)
+    bst_probs = bst.predict_proba(gen_samples)[:, 1]
     evasions = np.sum(bst_probs < 0.5)
     evasions_pct = evasions / len(bst_probs)
     print(f'Generated {len(bst_probs)} samples; {evasions} bypassed current detector ({evasions_pct*100:.2f}%)')
@@ -431,22 +414,20 @@ for r in range(1, rounds+1):
     # 1. scaling check
     print("gen_samples shape:", gen_samples.shape)
     print("gen raw min/max:", np.nanmin(gen_samples), np.nanmax(gen_samples))
-    gen_scaled = scale_np(gen_samples)
-    print("gen_scaled min/max:", np.nanmin(gen_scaled), np.nanmax(gen_scaled))
 
-    # 2. distribution check
-    probs = bst.predict_proba(gen_scaled)[:,1]
+    # 2. distribution check (feed bst the generator output directly)
+    probs = bst.predict_proba(gen_samples)[:,1]
     print("bst probs min/median/max:", probs.min(), np.median(probs), probs.max())
 
     # 3. surrogate agreement
     with torch.no_grad():
-        st = torch.tensor(gen_scaled, dtype=torch.float32, device=device)
+        st = torch.tensor(gen_samples, dtype=torch.float32, device=device)
         s_probs = S(st).cpu().numpy().ravel()
     print("surrogate probs min/median/max:", s_probs.min(), np.median(s_probs), s_probs.max())
     print("surrogate vs bst agreement:", ((s_probs<0.5) == (probs<0.5)).mean())
 
     # 4. validation sanity
-    val_probs = bst.predict_proba(scaler.transform(X_val))[:,1]
+    val_probs = bst.predict_proba(X_val)[:,1]
     print("val probs min/median/max:", val_probs.min(), np.median(val_probs), val_probs.max())
     print("val class balance:", np.unique(y_val, return_counts=True))
 
@@ -458,9 +439,8 @@ for r in range(1, rounds+1):
 
 
 
-    # Record metrics using scaled X_val for bst predictions
-    val_scaled = scaler.transform(X_val)
-    val_probs = bst.predict_proba(val_scaled)[:,1]
+    # Record metrics: feed bst the StandardScaled X_val directly
+    val_probs = bst.predict_proba(X_val)[:,1]
     auc = roc_auc_score(y_val, val_probs)
 
     agreement = ((s_probs<0.5) == (bst_probs<0.5)).mean()
@@ -469,9 +449,9 @@ for r in range(1, rounds+1):
 
     print(f'Val AUC (bst unchanged) = {auc:.4f}')
 
-    # SHAP explanations (use scaled data because bst was fed scaled data)
+    # SHAP explanations (bst is fed StandardScaled X_val directly)
     expl = shap.TreeExplainer(bst)
-    subset_scaled = val_scaled[:200]
+    subset_scaled = X_val[:200]
     shap_vals = expl.shap_values(subset_scaled)
 
     mean_gen = gen_samples.mean(axis=0)
@@ -492,14 +472,13 @@ for r in range(1, rounds+1):
 
 
     # === Optional surrogate fine-tuning on disagreement samples ===
-    print("\n🔄 Fine-tuning surrogate on disagreeing generated samples...")
-    gen_scaled_np = scaler.transform(gen_samples)
-    bst_probs = bst.predict_proba(gen_scaled_np)[:,1]
-    s_probs = S(torch.tensor(gen_scaled_np, dtype=torch.float32, device=device)).detach().cpu().numpy().ravel()
+    print("\nFine-tuning surrogate on disagreeing generated samples...")
+    bst_probs = bst.predict_proba(gen_samples)[:,1]
+    s_probs = S(torch.tensor(gen_samples, dtype=torch.float32, device=device)).detach().cpu().numpy().ravel()
     # find disagreement samples (where surrogate and bst predictions differ a lot)
     disagree_idx = np.where(np.abs(bst_probs - s_probs) > 0.25)[0]
     if len(disagree_idx) > 0:
-        X_dis = gen_scaled_np[disagree_idx]
+        X_dis = gen_samples[disagree_idx]
         y_dis = bst_probs[disagree_idx].reshape(-1,1)
         loader_dis = DataLoader(TensorDataset(torch.tensor(X_dis, dtype=torch.float32),
                                           torch.tensor(y_dis, dtype=torch.float32)), batch_size=256, shuffle=True)
