@@ -32,7 +32,7 @@ The answer: yes — and this project shows how.
 EMBER CSV
     │
     ▼
-splitData_scalarVal.py        ← Preprocessing, MinMax scaling, train/val split
+splitData_scalarVal.py        ← Preprocessing, StandardScaler, train/val split
     │
     ▼
 LightGBM.py                   ← Train static detector (saved, never retrained)
@@ -71,7 +71,14 @@ CGAN.py
 - **Objective**: Binary classification (malware vs benign)
 - **Leaves**: 128 | **Learning Rate**: 0.05 | **Boosting Rounds**: up to 500
 - **Early Stopping**: 30 rounds patience
-- **Input**: MinMax-scaled EMBER feature vectors
+- **Input**: StandardScaled EMBER feature vectors (mean 0, unit variance)
+
+> ⚠️ **Scaling consistency matters.** The detector, surrogate, and generator all
+> operate in the **same StandardScaled space**. An earlier version applied a second
+> MinMax scaler on top inside `CGAN.py`, which fed the detector a distribution it was
+> never trained on and produced misleading metrics. See
+> [`SCALING_FINDINGS.md`](SCALING_FINDINGS.md) and `diagnose_scaling.py` for the full
+> analysis.
 
 ---
 
@@ -80,29 +87,34 @@ CGAN.py
 ```
 GAN_project/
 │
-├── splitData_scalarVal.py       # Data preprocessing and train/val splitting
+├── splitData_scalarVal.py       # Data preprocessing and train/val splitting (StandardScaler)
 ├── LightGBM.py                  # LightGBM detector training
 ├── CGAN.py                      # CGAN + surrogate training + adversarial eval loop
+├── diagnose_scaling.py          # Diagnostic: true val AUC + true evasion (retrains nothing)
 │
-├── LightGBM_training.png        # Training loss/metric curves for LightGBM
-├── Val_AUC.png                  # Validation AUC plot
-├── evasion_%.png                # Evasion rate across adversarial rounds
-└── proof_evasion.png            # Sample evidence of successful evasion
+├── SCALING_FINDINGS.md          # Analysis of the double-scaling bug and its fix
+├── README.md
+├── .gitignore
+│
+└── Screenshots/
+    └── LightGBM_training.png    # Training loss/metric curves for LightGBM
 ```
 
 ---
 
 ## 📊 Results
 
-The CGAN was evaluated over **5 adversarial rounds**, generating 1000 samples per round and measuring the fraction that the real (static) LightGBM classified as benign.
+The CGAN was evaluated over **5 adversarial rounds**, generating 1000 samples per round and measuring the fraction that the real (static) LightGBM classified as benign. All numbers below are under **correct, consistent StandardScaling** (see the scaling note above).
 
 | Metric | Value |
 |---|---|
-| Evasion Rate (% bypassing LightGBM) | See `evasion_%.png` |
-| Surrogate–LightGBM Agreement | Logged per round in `metrics_log.json` |
-| Validation AUC (LightGBM, unchanged) | See `Val_AUC.png` |
+| Validation AUC (LightGBM, unchanged) | **0.9988** |
+| Surrogate–LightGBM Agreement | **100%** |
+| Evasion Rate (% scored benign by LightGBM) | **100%** (median detector prob ≈ 0.007) |
 
-> The LightGBM detector was **never retrained** during adversarial evaluation — evasion is purely the result of the CGAN learning the decision boundary.
+> The LightGBM detector was **never retrained** during adversarial evaluation — evasion is purely the result of the CGAN optimizing against the detector's decision surface (via the differentiable surrogate).
+
+**Honest framing of the evasion result:** these are **generated malware-conditioned feature vectors**, not confirmed malicious samples. The attack operates purely in feature space with a very small reconstruction penalty, so a high evasion rate reflects that the generator found a region the detector scores as benign — it does **not** prove maliciousness is preserved. The strong baseline detector (val AUC 0.9988) is a genuine, correctly-measured result; the earlier "AUC dropped 0.97 → 0.67" claim was a double-scaling artifact, not an attack effect.
 
 ---
 
@@ -132,7 +144,7 @@ pip install torch lightgbm scikit-learn shap numpy pandas joblib matplotlib
 python splitData_scalarVal.py
 ```
 
-Scales features using MinMaxScaler and saves train/val splits + scaler to `artifacts_full/`.
+Scales features using StandardScaler and saves the scaler to `artifacts_full/`.
 
 ### Step 2 — Train the LightGBM Detector
 
