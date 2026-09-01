@@ -1,0 +1,260 @@
+CGAN classes defined. Device: cpu
+ Loaded dataset splits for CGAN and adversarial training
+ Loaded LightGBM detector model
+Training differentiable surrogate model for LightGBM predictions...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate targets after balancing: min= 4.796340162362215e-05 mean= 0.5049675474728464 max= 0.9999987558132698
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ Surrogate epoch 1/10 train_loss=0.261429, val_loss=0.192523
+ Surrogate epoch 2/10 train_loss=0.152116, val_loss=0.180457
+ Surrogate epoch 3/10 train_loss=0.120949, val_loss=0.171909
+ Surrogate epoch 4/10 train_loss=0.103787, val_loss=0.200077
+ Surrogate epoch 5/10 train_loss=0.096754, val_loss=0.204922
+ Surrogate epoch 6/10 train_loss=0.084972, val_loss=0.203087
+ Surrogate epoch 7/10 train_loss=0.082394, val_loss=0.193647
+ Surrogate epoch 8/10 train_loss=0.077821, val_loss=0.217136
+ Surrogate epoch 9/10 train_loss=0.073232, val_loss=0.193885
+ Surrogate epoch 10/10 train_loss=0.071935, val_loss=0.176961
+Surrogate sanity check — min/mean/max: 0.034503814 0.9762621 1.0
+Surrogate sanity check — min/mean/max/std: 0.020463346 0.97611815 1.0 0.11408807
+Surrogate model trained with validation + early stopping
+Fine-tuning surrogate on noisy inputs to prevent flat output...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ Surrogate noise fine-tune epoch 1/2 loss=0.610092
+ Surrogate noise fine-tune epoch 2/2 loss=0.419926
+Epoch 0/10 | D_loss=1.0249 | G_adv=1.2810 | Evasion=0.5025
+[DIAG epoch 0] S_pred mean/std/min/max: 0.1916/0.0062/0.1724/0.2093
+[DIAG epoch 0] gen raw mean/std: -0.0039/0.3561
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 1/10 | D_loss=1.4439 | G_adv=1.4503 | Evasion=0.5028
+[DIAG epoch 1] S_pred mean/std/min/max: 0.1857/0.0034/0.1727/0.1972
+[DIAG epoch 1] gen raw mean/std: 0.0208/0.4252
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 2/10 | D_loss=1.0234 | G_adv=1.4779 | Evasion=0.5024
+[DIAG epoch 2] S_pred mean/std/min/max: 0.1943/0.0034/0.1860/0.2046
+[DIAG epoch 2] gen raw mean/std: 0.0184/0.4882
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 3/10 | D_loss=1.0508 | G_adv=1.3590 | Evasion=0.5025
+[DIAG epoch 3] S_pred mean/std/min/max: 0.1914/0.0049/0.1565/0.2024
+[DIAG epoch 3] gen raw mean/std: 0.0399/0.4005
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 4/10 | D_loss=1.0215 | G_adv=1.2401 | Evasion=0.5024
+[DIAG epoch 4] S_pred mean/std/min/max: 0.2046/0.0029/0.1958/0.2152
+[DIAG epoch 4] gen raw mean/std: 0.0233/0.3161
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 42.50%
+Epoch 5/10 | D_loss=1.0157 | G_adv=1.3344 | Evasion=0.5024
+[DIAG epoch 5] S_pred mean/std/min/max: 0.1922/0.0125/0.0006/0.2023
+[DIAG epoch 5] gen raw mean/std: 0.0145/0.6759
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 6/10 | D_loss=1.0165 | G_adv=1.3640 | Evasion=0.5024
+[DIAG epoch 6] S_pred mean/std/min/max: 0.1938/0.0025/0.1842/0.2034
+[DIAG epoch 6] gen raw mean/std: -0.0097/0.4610
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 52.50%
+Epoch 7/10 | D_loss=1.0033 | G_adv=1.3042 | Evasion=0.5026
+[DIAG epoch 7] S_pred mean/std/min/max: 0.2054/0.0032/0.1979/0.2317
+[DIAG epoch 7] gen raw mean/std: 0.0137/0.3941
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 8/10 | D_loss=1.0003 | G_adv=1.2306 | Evasion=0.5024
+[DIAG epoch 8] S_pred mean/std/min/max: 0.1950/0.0136/0.1781/0.4080
+[DIAG epoch 8] gen raw mean/std: 0.0148/0.3256
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Epoch 9/10 | D_loss=0.9959 | G_adv=1.3357 | Evasion=0.5024
+[DIAG epoch 9] S_pred mean/std/min/max: 0.1953/0.0031/0.1879/0.2101
+[DIAG epoch 9] gen raw mean/std: 0.0184/0.2708
+[EVAL] S evasion% (<0.5) = 100.00%
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+[EVAL] real bst evasion% (<0.5) = 100.00%
+Saved CGAN + surrogate artifacts.
+
+=== Round 1 ===
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Generated 1000 samples; 1000 bypassed current detector (100.00%)
+
+=== DEBUG CHECKS ===
+gen_samples shape: (1000, 2381)
+gen raw min/max: -3.5317297 3.8939533
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+bst probs min/median/max: 0.0006785254369904856 0.006683711685135905 0.0377830560137564
+surrogate probs min/median/max: 0.1816753 0.19507143 0.21771668
+surrogate vs bst agreement: 1.0
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+val probs min/median/max: 7.140464039202653e-07 0.3683135035358762 0.999999188805934
+val class balance: (array([0., 1.]), array([19997, 19995]))
+any NaN in gen: False any inf: False
+=== END DEBUG CHECKS ===
+
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate–BST agreement this round: 100.00%
+Val AUC (bst unchanged) = 0.9988
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\shap\explainers\_tree.py:583: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+
+Fine-tuning surrogate on disagreeing generated samples...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ No major disagreement found, skipping fine-tuning.
+
+=== Round 2 ===
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Generated 1000 samples; 1000 bypassed current detector (100.00%)
+
+=== DEBUG CHECKS ===
+gen_samples shape: (1000, 2381)
+gen raw min/max: -2.5957522 2.8524678
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+bst probs min/median/max: 0.0011631170271680022 0.006750051921429193 0.059770167111435346
+surrogate probs min/median/max: 0.18045548 0.19515786 0.2344406
+surrogate vs bst agreement: 1.0
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+val probs min/median/max: 7.140464039202653e-07 0.3683135035358762 0.999999188805934
+val class balance: (array([0., 1.]), array([19997, 19995]))
+any NaN in gen: False any inf: False
+=== END DEBUG CHECKS ===
+
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate–BST agreement this round: 100.00%
+Val AUC (bst unchanged) = 0.9988
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\shap\explainers\_tree.py:583: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+
+Fine-tuning surrogate on disagreeing generated samples...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ No major disagreement found, skipping fine-tuning.
+
+=== Round 3 ===
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Generated 1000 samples; 1000 bypassed current detector (100.00%)
+
+=== DEBUG CHECKS ===
+gen_samples shape: (1000, 2381)
+gen raw min/max: -2.0603297 2.1767895
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+bst probs min/median/max: 0.0012909497180198745 0.006758866982638379 0.05371880283669339
+surrogate probs min/median/max: 0.17487882 0.19498056 0.20635866
+surrogate vs bst agreement: 1.0
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+val probs min/median/max: 7.140464039202653e-07 0.3683135035358762 0.999999188805934
+val class balance: (array([0., 1.]), array([19997, 19995]))
+any NaN in gen: False any inf: False
+=== END DEBUG CHECKS ===
+
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate–BST agreement this round: 100.00%
+Val AUC (bst unchanged) = 0.9988
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\shap\explainers\_tree.py:583: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+
+Fine-tuning surrogate on disagreeing generated samples...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ No major disagreement found, skipping fine-tuning.
+
+=== Round 4 ===
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Generated 1000 samples; 1000 bypassed current detector (100.00%)
+
+=== DEBUG CHECKS ===
+gen_samples shape: (1000, 2381)
+gen raw min/max: -2.1692805 2.382747
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+bst probs min/median/max: 0.000805493782518379 0.00670019389192391 0.04490510110558043
+surrogate probs min/median/max: 0.18093103 0.19481966 0.20708694
+surrogate vs bst agreement: 1.0
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+val probs min/median/max: 7.140464039202653e-07 0.3683135035358762 0.999999188805934
+val class balance: (array([0., 1.]), array([19997, 19995]))
+any NaN in gen: False any inf: False
+=== END DEBUG CHECKS ===
+
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate–BST agreement this round: 100.00%
+Val AUC (bst unchanged) = 0.9988
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\shap\explainers\_tree.py:583: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+
+Fine-tuning surrogate on disagreeing generated samples...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ No major disagreement found, skipping fine-tuning.
+
+=== Round 5 ===
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Generated 1000 samples; 1000 bypassed current detector (100.00%)
+
+=== DEBUG CHECKS ===
+gen_samples shape: (1000, 2381)
+gen raw min/max: -1.9626336 2.1721058
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+bst probs min/median/max: 0.0009900250785683656 0.006784756152821543 0.035892429091736656
+surrogate probs min/median/max: 0.17451018 0.19506562 0.20617712
+surrogate vs bst agreement: 1.0
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+val probs min/median/max: 7.140464039202653e-07 0.3683135035358762 0.999999188805934
+val class balance: (array([0., 1.]), array([19997, 19995]))
+any NaN in gen: False any inf: False
+=== END DEBUG CHECKS ===
+
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+Surrogate–BST agreement this round: 100.00%
+Val AUC (bst unchanged) = 0.9988
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\shap\explainers\_tree.py:583: UserWarning: LightGBM binary classifier with TreeExplainer shap values output has changed to a list of ndarray
+  warnings.warn(
+
+Fine-tuning surrogate on disagreeing generated samples...
+C:\Users\aksha\python\GAN_Project\env\Lib\site-packages\sklearn\utils\validation.py:2749: UserWarning: X does not have valid feature names, but LGBMClassifier was fitted with feature names
+  warnings.warn(
+ No major disagreement found, skipping fine-tuning.
+
+Adversarial generation + evaluation complete. bst was never retrained.
